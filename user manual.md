@@ -1,5 +1,7 @@
 # Manual de uso — Master IO (pasarela LoRa ↔ Modbus)
 
+> 🇬🇧 English version: [user manual.en.md](user%20manual.en.md)
+
 Placa: **Heltec WiFi LoRa 32 V3**. Firmware: `Master IO gateway`.
 
 El Master IO es una **pasarela**: por un lado sondea por radio LoRa hasta **8 nodos `nodeIO`** remotos; por el otro es un **servidor Modbus** — **TCP :502 sobre WiFi** (vía hacia el PLC LOGO! 9) y/o **RTU** en RS-485/USB (respaldo de banco).

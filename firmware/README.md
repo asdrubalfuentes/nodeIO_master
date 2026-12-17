@@ -1,11 +1,13 @@
 # Flasheo por USB — `nodeIO_master`
 
+> 🇬🇧 English version: [README.en.md](README.en.md)
+
 Placa: **Heltec WiFi LoRa 32 V3** (ESP32-S3, flash 8 MB, QIO @ 80 MHz).
 Tabla de particiones `default_8MB.csv` (**dual-OTA**: app0/app1 de 3.19 MB).
 
 > El flasheo por USB solo hace falta para el **primer arranque** de un equipo o
 > tras subir `CFG_MAGIC`. Después el gateway se autoactualiza por OTA (ver
-> `README.md` §9 y `../ORCHESTRATION/OTA_ROLLOUT.md`).
+> `README.md` §9 y [`orchetra/OTA_ROLLOUT.md`](https://github.com/asdrubalfuentes/orchetra/blob/main/OTA_ROLLOUT.md)).
 
 ## Desde el repo
 
@@ -37,7 +39,7 @@ esptool.py --chip esp32s3 --port COM? --baud 460800 write_flash -z 0x10000 firmw
 - Con `mbUsb = true` (RTU por USB, UART0 GPIO43/44) la consola de log se
   desactiva. Para RS-485 por `Serial1`, desmarca "Salir por USB" en el portal.
 - El mapa Modbus (MAPA A) está en `README.md` §5 y en
-  `../ORCHESTRATION/REGISTER_MAP.md` — está **congelado byte a byte**.
+  [`orchetra/REGISTER_MAP.md`](https://github.com/asdrubalfuentes/orchetra/blob/main/REGISTER_MAP.md) — está **congelado byte a byte**.
 
 ## Reset por DTR/RTS al abrir el puerto (CP210x)
 

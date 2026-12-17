@@ -1,5 +1,7 @@
 # tools/ — pruebas Modbus RTU
 
+> 🇬🇧 English version: [README.en.md](README.en.md)
+
 Scripts Python para ejercitar el esclavo Modbus del gateway `nodeIO_master`.
 Por defecto asumen el firmware con `mbUsb = true`: Modbus sale por el **USB
 (UART0, GPIO43/44)**, esclavo **1**, **19200 8E1**.

@@ -1,13 +1,61 @@
-# nodeIO_master — README del programador
+<div align="center">
+
+# nodeIO_master
+
+**Pasarela LoRa ⇄ Modbus TCP/RTU con puente MQTT: integra hasta 8 nodos remotos con un PLC Siemens LOGO! 9 y con la nube.**
+
+![ESP32](https://img.shields.io/badge/ESP32-S3%20%C2%B7%20Heltec%20V3-E7352C?logo=espressif&logoColor=white) [![PlatformIO](https://img.shields.io/badge/PlatformIO-Arduino-F5822A?logo=platformio&logoColor=white)](https://platformio.org) ![LoRa](https://img.shields.io/badge/LoRa-915%20MHz-1C9C8C) ![Modbus](https://img.shields.io/badge/Modbus-TCP%20%C2%B7%20RTU-0A66C2) ![MQTT](https://img.shields.io/badge/MQTT-TLS-660066?logo=mqtt&logoColor=white) [![Release](https://img.shields.io/github/v/release/asdrubalfuentes/nodeIO_master?label=release)](https://github.com/asdrubalfuentes/nodeIO_master/releases/latest)
+
+🇪🇸 **Español** · [🇬🇧 English](README.en.md)
+
+</div>
+
+<p align="center"><img src="https://raw.githubusercontent.com/asdrubalfuentes/nodeIO_Hardware/main/3D_PCB1_2026-08-30.png" alt="nodeIO board (3D render)" width="420"></p>
+
+## ✨ Lo más destacado
+
+- **Sondeo no bloqueante** de hasta 8 nodos `nodeIO`, con cola de escrituras y detección online/offline.
+- **Servidor Modbus TCP :502 por WiFi y/o RTU por RS-485**, con un mapa de registros versionado y congelado (Mapa A / A2 / G).
+- **Puente MQTT** con tópicos JSON por planta, estación y nodo, y comandos desde la nube sin consumir conexiones del PLC.
+- **Autoactualización OTA** cada 6 h y disparo de OTA a los nodos desde el portal; la identidad (tabla de nodos, canal, WiFi) sobrevive a las actualizaciones.
+- **Herramientas de prueba en Python** para volcar, vigilar y probar el mapa Modbus.
+
+## 🧩 Parte de un sistema completo
+
+Este repositorio es una pieza de la **plataforma de telemetría y control de pozos de AYSAFI**: E/S remotas por LoRa, pasarela Modbus, PLC Siemens LOGO! 9, HMI táctil y puente a la nube. Cada pieza vive en su propio repo y todas cumplen un mismo contrato de registros.
+
+```
+ Campo / Field                      Planta / Plant                         Nube / Cloud
+ ┌─────────────┐   LoRa 915 MHz   ┌───────────────┐  Modbus TCP  ┌──────────────┐
+ │ nodeIO  ×8  │ ───────────────► │ nodeIO_master │ ◄──────────► │ LOGO! 9 PLC  │
+ │ 4-20 mA, DI │                  │   (gateway)   │              │ / PLC-SIM    │
+ │ relés/relays│                  └──────┬────────┘              └──────────────┘
+ └─────────────┘                         │ Modbus TCP ──► miHMI / miHMI7
+                                         └ MQTT/TLS  ──► broker ──► SCADA / apps
+```
+
+| Repo | Rol |
+|---|---|
+| [nodeIO_Hardware](https://github.com/asdrubalfuentes/nodeIO_Hardware) | Placa electrónica (PCB) del nodo remoto |
+| [nodeIO](https://github.com/asdrubalfuentes/nodeIO) | Firmware del nodo remoto LoRa · 4 AI · 4 DI · 4 relés |
+| [nodeIO_master](https://github.com/asdrubalfuentes/nodeIO_master) | Pasarela LoRa ⇄ Modbus TCP/RTU + puente MQTT **← este repo** |
+| [orchetra](https://github.com/asdrubalfuentes/orchetra) | Contrato de registros, lógica del PLC y documentación del sistema |
+| [miHMI](https://github.com/asdrubalfuentes/miHMI) | HMI táctil 2,8" (ESP32 CYD, LVGL) |
+| [miHMI7](https://github.com/asdrubalfuentes/miHMI7) | HMI táctil 7" (ESP32-S3, LVGL) |
+| [modbusWEB](https://github.com/asdrubalfuentes/modbusWEB) | Herramienta web Modbus + simulador del PLC |
+
+---
+
+## 📘 Documentación técnica
 
 Pasarela **LoRa ↔ Modbus** para **Heltec WiFi LoRa 32 V3** (ESP32-S3 + SX1262).
 Sondea hasta 8 nodos `nodeIO` por LoRa y los expone como **servidor Modbus**:
 **TCP :502 sobre WiFi STA** (por defecto — es la vía hacia el PLC LOGO! 9 / PLC-SIM)
 y/o **RTU** en RS-485/USB (respaldo de banco). El mapa es el **MAPA A** del
-contrato [`../ORCHESTRATION/REGISTER_MAP.md`](../ORCHESTRATION/REGISTER_MAP.md).
+contrato [`orchetra/REGISTER_MAP.md`](https://github.com/asdrubalfuentes/orchetra/blob/main/REGISTER_MAP.md).
 El descubrimiento y la adopción de nodos se hacen desde su portal cautivo.
 
-Antes fue un clon de `../nodeIO`; hoy solo comparte `src/io.{h,cpp}` y
+Antes fue un clon de [`nodeIO`](https://github.com/asdrubalfuentes/nodeIO); hoy solo comparte `src/io.{h,cpp}` y
 `src/images.h` byte a byte.
 
 ---
@@ -35,7 +83,7 @@ pio device monitor -b 115200      # solo log; Modbus va por RS-485
 | `src/net_master.{h,cpp}` | WiFi STA para Modbus TCP: `netBegin()` (arranca STA si `mcfg.staEnabled`), `netLoop()` (FSM de reconexión), `netStaUp()` / `netStaIp()`. Independiente de la radio LoRa. Solo en MODO NORMAL; el portal sigue en SoftAP. |
 | `src/modbus_gw.{h,cpp}` | **`ModbusRTU` + `ModbusIP`** (misma API `ModbusAPI<T>`). El mapa y `publish()` se escriben una vez con plantillas (`mapRegister<>`, `publishTo<>`) y se aplican al/los transporte(s) activo(s) según `mcfg.mbTransport`. El servidor TCP arranca cuando la WiFi STA obtiene IP. Callbacks `onSetCoil` → `masterQueueRelays/Pulse` (con sombra `relaySet[][]` para no depender de qué backend recibió la escritura). |
 | `src/portal_master.{h,cpp}` | Portal cautivo (DNS :53 `*`, WebServer :80). Rutas `/` `/save` `/scan` `/rollcall` `/adopt` `/remove` `/toggle` `/nodeota`. La radio sigue viva en modo portal para descubrir/adoptar. |
-| `src/ota_update.{h,cpp}` | Cliente **OTA "GitHub Releases pull"** (módulo común de `../ORCHESTRATION/tools/ota/`): `version.txt` → `firmware.bin` + verificación `SHA-256`. Autoactualiza el gateway; ver §9. |
+| `src/ota_update.{h,cpp}` | Cliente **OTA "GitHub Releases pull"** (módulo común de [`orchetra/tools/ota`](https://github.com/asdrubalfuentes/orchetra/tree/main/tools/ota)): `version.txt` → `firmware.bin` + verificación `SHA-256`. Autoactualiza el gateway; ver §9. |
 | `src/io.{h,cpp}` | Copia de `nodeIO` (pines/ISR/relés). Aquí solo se usan los botones y, si `localIoEnabled`, las lecturas AI/DI. |
 
 `lora_master.cpp` y `modbus_gw.cpp` incluyen `<RadioLib.h>` / `<ModbusRTU.h>` y
@@ -71,7 +119,7 @@ al siguiente slot habilitado y envía `RD` (o el `WR`/`WP` encolado); espera
 
 ## 4. Protocolo LoRa
 
-Misma trama que el nodo (ver `../nodeIO/PROTOCOL.md`), incluidos los añadidos de
+Misma trama que el nodo (ver [`nodeIO/PROTOCOL.md`](https://github.com/asdrubalfuentes/nodeIO/blob/main/PROTOCOL.md)), incluidos los añadidos de
 aprovisionamiento:
 
 - `DISC` (→255) → el gateway recoge `IAM,<mac>,<fw>` de los nodos sin adoptar.
@@ -95,7 +143,7 @@ canal autoritativo, que empuja en cada `ADOPT`.
 
 ## 5. Mapa Modbus (MAPA A del contrato)
 
-Es el **MAPA A** de [`../ORCHESTRATION/REGISTER_MAP.md`](../ORCHESTRATION/REGISTER_MAP.md),
+Es el **MAPA A** de [`orchetra/REGISTER_MAP.md`](https://github.com/asdrubalfuentes/orchetra/blob/main/REGISTER_MAP.md),
 **congelado byte a byte**. Definido en `modbus_gw.h`. Unit ID `mcfg.mbSlaveId`
 (el servidor TCP responde con cualquier Unit ID). Bloque por nodo `i` = 0..7,
 base `i*16`: Input Reg (AI/DI/relés/link/RSSI/edad/addr/fw), Discrete Inputs (DI +
@@ -159,7 +207,7 @@ es específico del gateway.
 ## 9. OTA (autoactualización + disparo a nodos)
 
 Módulo `src/ota_update.{h,cpp}` + CI `.github/workflows/release.yml` — modelo
-"GitHub Releases pull" de [`../ORCHESTRATION/OTA_ROLLOUT.md`](../ORCHESTRATION/OTA_ROLLOUT.md).
+"GitHub Releases pull" de [`orchetra/OTA_ROLLOUT.md`](https://github.com/asdrubalfuentes/orchetra/blob/main/OTA_ROLLOUT.md).
 
 - **Publicar:** `git tag vX.Y.Z` sobre `main` → el workflow compila con
   `-D FW_VERSION_OVERRIDE=X.Y.Z` y publica un Release `latest`
@@ -172,7 +220,7 @@ Módulo `src/ota_update.{h,cpp}` + CI `.github/workflows/release.yml` — modelo
   (~30–60 s) el servidor Modbus queda en pausa.
 - **Nodos:** botón **OTA** por fila en el portal → `masterOtaTrigger(slot)` manda
   `OTA,<mac>` y espera el `ACK`. El nodo (nodeIO ≥ 1.3.0) se actualiza por su
-  propia WiFi de mantenimiento (ver `../nodeIO/PROTOCOL.md`).
+  propia WiFi de mantenimiento (ver [`nodeIO/PROTOCOL.md`](https://github.com/asdrubalfuentes/nodeIO/blob/main/PROTOCOL.md)).
 - **Chequeo manual del propio gateway** (banco / puesta en marcha), sin
   esperar la ventana de 6 h — ambos reusan `otaMaybeCheck(true)` y muestran
   el progreso en el OLED (`otaOled()`):
@@ -186,8 +234,8 @@ Módulo `src/ota_update.{h,cpp}` + CI `.github/workflows/release.yml` — modelo
 
 ## 10. Puente MQTT (`FW_SEMVER 1.4.0`, **implementado**)
 
-Contrato: [`../ORCHESTRATION/MQTT_BRIDGE.md`](../ORCHESTRATION/MQTT_BRIDGE.md) +
-[`REGISTER_MAP.md §7 — MAPA G`](../ORCHESTRATION/REGISTER_MAP.md).
+Contrato: [`orchetra/MQTT_BRIDGE.md`](https://github.com/asdrubalfuentes/orchetra/blob/main/MQTT_BRIDGE.md) +
+[`REGISTER_MAP.md §7 — MAPA G`](https://github.com/asdrubalfuentes/orchetra/blob/main/REGISTER_MAP.md).
 
 El gateway es el **único publicador MQTT** de la orquestación (el LOGO! no habla
 MQTT y no gana conexiones).
@@ -217,3 +265,26 @@ y la **config MQTT** se guardan como **claves sueltas** (`id_*`, sin `magic`) +
 un espejo en **LittleFS** (`/id.bin`). Subir `CFG_MAGIC` para features nuevas ya
 **no borra el emparejamiento**. `CFG_MAGIC` 03→04 (este bump lo reinicia una
 última vez — ver `CHANGELOG.md`).
+
+## Documentación
+
+| Documento | Para quién |
+|---|---|
+| [`user manual.md`](user%20manual.md) | Instaladores y personal de planta |
+| [`firmware/README.md`](firmware/README.md) | Binarios de firmware precompilados |
+| [`test/tools/README.md`](test/tools/README.md) | Herramientas de prueba Modbus en Python |
+| [`CHANGELOG.md`](CHANGELOG.md) | Historial de versiones |
+
+---
+
+## 👤 Autor
+
+**Asdrúbal José Fuentes** — fundador de **[AYSAFI · Ingeniería y Tecnología](https://aysafi.com)**, Coquimbo, Chile.
+
+Ingeniería de punta a punta: diseño electrónico, firmware embebido, comunicaciones industriales (Modbus, LoRa, MQTT) y software web para automatización, telemetría e IoT. Tecnología desarrollada desde regiones, con foco en soluciones eficientes y sustentables.
+
+📧 [asdrubal@aysafi.com](mailto:asdrubal@aysafi.com) · 🌐 [aysafi.com](https://aysafi.com) · 🗂️ [Más proyectos](https://github.com/asdrubalfuentes)
+
+> ¿Necesitas algo parecido para tu planta, condominio o proyecto? Escríbeme.
+
+<p align="center"><a href="https://aysafi.com"><img src="https://raw.githubusercontent.com/asdrubalfuentes/miHMI/main/assets/logos/src/LOGO%20AYSAFI%20-%20Horizontal.svg" alt="AYSAFI · Ingeniería y Tecnología" width="220"></a></p>
